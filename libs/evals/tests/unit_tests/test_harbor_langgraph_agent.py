@@ -36,8 +36,7 @@ def _restore_model_identity_state() -> Iterator[None]:
     prompt's Model Identity section is populated). Without restoring them, a
     test that runs `make_graph` would leak the model identity into later tests.
     """
-    saved = {field: getattr(runtime_state, field)
-             for field in _MODEL_IDENTITY_FIELDS}
+    saved = {field: getattr(runtime_state, field) for field in _MODEL_IDENTITY_FIELDS}
     try:
         yield
     finally:
@@ -131,8 +130,7 @@ def test_web_search_truncates_an_oversized_response(monkeypatch: pytest.MonkeyPa
         "_tavily_search",
         lambda _query, _max_results: {
             "results": [
-                {"title": "t", "url": "u", "content": "z" *
-                    langgraph_agent._WEB_SEARCH_MAX_CHARS}
+                {"title": "t", "url": "u", "content": "z" * langgraph_agent._WEB_SEARCH_MAX_CHARS}
             ]
         },
     )
@@ -146,8 +144,7 @@ def test_web_search_truncates_an_oversized_response(monkeypatch: pytest.MonkeyPa
 @pytest.mark.usefixtures("_untraced")
 def test_web_search_reports_no_results(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TAVILY_API_KEY", "test-key")
-    monkeypatch.setattr(langgraph_agent, "_tavily_search",
-                        lambda _q, _n: {"results": []})
+    monkeypatch.setattr(langgraph_agent, "_tavily_search", lambda _q, _n: {"results": []})
     tool = langgraph_agent._web_search_tool()
     assert tool is not None
     assert "No results" in tool.invoke({"query": "nothing"})
@@ -174,8 +171,7 @@ def test_langgraph_config_uses_harbor_env_for_fireworks_prereleases() -> None:
     dependencies = json.loads(config_path.read_text())["dependencies"]
 
     assert "langchain-fireworks>=1.4.4" in dependencies
-    assert not any(dependency.startswith("fireworks-ai")
-                   for dependency in dependencies)
+    assert not any(dependency.startswith("fireworks-ai") for dependency in dependencies)
 
 
 def test_harbor_assistant_id_preserves_valid_ascii_id() -> None:
@@ -202,8 +198,7 @@ def test_harbor_assistant_id_normalizes_path_and_control_characters() -> None:
     digest = hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:12]
 
     assert (
-        langgraph_agent._harbor_assistant_id(
-            session_id) == f"install-windows-3-11-trial-{digest}"
+        langgraph_agent._harbor_assistant_id(session_id) == f"install-windows-3-11-trial-{digest}"
     )
 
 
@@ -230,8 +225,7 @@ def test_harbor_assistant_id_falls_back_to_uuid(
     fixed_uuid = "00000000-0000-4000-8000-000000000000"
     monkeypatch.setattr(langgraph_agent.uuid, "uuid4", lambda: fixed_uuid)
 
-    assert langgraph_agent._harbor_assistant_id(
-        session_id) == f"harbor-{fixed_uuid}"
+    assert langgraph_agent._harbor_assistant_id(session_id) == f"harbor-{fixed_uuid}"
 
 
 def test_harbor_assistant_id_bounds_long_ids_without_truncation_collisions() -> None:
@@ -258,18 +252,15 @@ def test_make_graph_scrubs_credentials_from_shell_backend_env(
         captured_env.append(dict(langgraph_agent.os.environ))
         return graph, object()
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        lambda *_args, **_kwargs: object())
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        fake_create_cli_agent)
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", lambda *_args, **_kwargs: object())
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", fake_create_cli_agent)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "secret")
     monkeypatch.setenv("LANGSMITH_API_KEY", "secret")
     monkeypatch.setenv("LANGSMITH_TRACING", "true")
     monkeypatch.setenv("HARBOR_MODEL", "anthropic:test-model")
     monkeypatch.setenv("HARBOR_SESSION_ID", "trial-session")
 
-    result = langgraph_agent.make_graph(
-        {"configurable": {"cwd": str(tmp_path)}})
+    result = langgraph_agent.make_graph({"configurable": {"cwd": str(tmp_path)}})
 
     assert result is graph
     assert captured_env
@@ -296,10 +287,8 @@ def test_make_graph_builds_headless_local_deepagent(
         captured_create.append(kwargs)
         return graph, object()
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        fake_create_cli_agent)
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", fake_create_cli_agent)
     session_id = "install-windows-3.11__trial__env"
     monkeypatch.setenv("HARBOR_SESSION_ID", session_id)
 
@@ -323,8 +312,7 @@ def test_make_graph_builds_headless_local_deepagent(
     assert captured_create
     assert captured_create[0]["model"] == "chat-model"
     digest = hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:12]
-    assert captured_create[0][
-        "assistant_id"] == f"install-windows-3-11__trial__env-{digest}"
+    assert captured_create[0]["assistant_id"] == f"install-windows-3-11__trial__env-{digest}"
     assert captured_create[0]["cwd"] == tmp_path
     assert captured_create[0]["sandbox"] is None
     # `make_graph` must NOT pass `sandbox_type`: it runs locally (sandbox=None), and
@@ -364,8 +352,7 @@ def test_make_graph_populates_runtime_model_identity(
             "pdf_inputs": True,
         }
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        lambda *_a, **_k: _Model())
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", lambda *_a, **_k: _Model())
     monkeypatch.setattr(
         langgraph_agent,
         "create_cli_agent",
@@ -385,8 +372,7 @@ def test_make_graph_populates_runtime_model_identity(
     assert runtime_state.model_name == "claude-sonnet-4-5"
     assert runtime_state.model_provider == "anthropic"
     assert runtime_state.model_context_limit == 200_000
-    assert runtime_state.model_unsupported_modalities == frozenset({
-                                                                   "audio", "video"})
+    assert runtime_state.model_unsupported_modalities == frozenset({"audio", "video"})
 
 
 def test_make_graph_resets_model_identity_for_model_without_profile(
@@ -395,8 +381,7 @@ def test_make_graph_resets_model_identity_for_model_without_profile(
     runtime_state.model_context_limit = 200_000
     runtime_state.model_unsupported_modalities = frozenset({"audio", "video"})
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        lambda *_a, **_k: object())
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", lambda *_a, **_k: object())
     monkeypatch.setattr(
         langgraph_agent,
         "create_cli_agent",
@@ -437,8 +422,7 @@ def test_make_graph_derives_identity_for_bare_model_name(
     returns None for a colon-less spec, so the name is taken verbatim and the
     provider is inferred by `detect_provider` (empty string when unknown).
     """
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        lambda *_a, **_k: object())
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", lambda *_a, **_k: object())
     monkeypatch.setattr(
         langgraph_agent,
         "create_cli_agent",
@@ -477,10 +461,8 @@ def test_make_graph_defaults_glm_reasoning_to_high(
         captured_kwargs.append(kwargs)
         return "chat-model"
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        lambda **_k: (object(), object()))
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", lambda **_k: (object(), object()))
     monkeypatch.setenv("HARBOR_SESSION_ID", "trial-session")
 
     langgraph_agent.make_graph(
@@ -492,8 +474,7 @@ def test_make_graph_defaults_glm_reasoning_to_high(
         }
     )
 
-    assert captured_kwargs[0].get("model_kwargs") == {
-        "reasoning_effort": "high"}
+    assert captured_kwargs[0].get("model_kwargs") == {"reasoning_effort": "high"}
 
 
 def test_make_graph_preserves_explicit_glm_reasoning_effort(
@@ -505,10 +486,8 @@ def test_make_graph_preserves_explicit_glm_reasoning_effort(
         captured_kwargs.append(kwargs)
         return "chat-model"
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        lambda **_k: (object(), object()))
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", lambda **_k: (object(), object()))
     monkeypatch.setenv("HARBOR_SESSION_ID", "trial-session")
 
     langgraph_agent.make_graph(
@@ -521,8 +500,7 @@ def test_make_graph_preserves_explicit_glm_reasoning_effort(
         }
     )
 
-    assert captured_kwargs[0].get("model_kwargs") == {
-        "reasoning_effort": "max"}
+    assert captured_kwargs[0].get("model_kwargs") == {"reasoning_effort": "max"}
 
 
 def test_make_graph_preserves_top_level_glm_reasoning_effort(
@@ -534,10 +512,8 @@ def test_make_graph_preserves_top_level_glm_reasoning_effort(
         captured_kwargs.append(kwargs)
         return "chat-model"
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        lambda **_k: (object(), object()))
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", lambda **_k: (object(), object()))
     monkeypatch.setenv("HARBOR_SESSION_ID", "trial-session")
 
     langgraph_agent.make_graph(
@@ -575,10 +551,8 @@ def test_make_graph_preserves_provider_native_glm_reasoning(
         captured_kwargs.append(kwargs)
         return "chat-model"
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        lambda **_k: (object(), object()))
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", lambda **_k: (object(), object()))
     monkeypatch.setenv("HARBOR_SESSION_ID", "trial-session")
 
     langgraph_agent.make_graph(
@@ -610,10 +584,8 @@ def test_make_graph_leaves_other_glm_model_kwargs_untouched(
         captured_kwargs.append(kwargs)
         return "chat-model"
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        lambda **_k: (object(), object()))
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", lambda **_k: (object(), object()))
     monkeypatch.setenv("HARBOR_SESSION_ID", "trial-session")
 
     langgraph_agent.make_graph(
@@ -637,10 +609,8 @@ def test_make_graph_leaves_non_glm_model_kwargs_untouched(
         captured_kwargs.append(kwargs)
         return "chat-model"
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        lambda **_k: (object(), object()))
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", lambda **_k: (object(), object()))
     monkeypatch.setenv("HARBOR_SESSION_ID", "trial-session")
 
     langgraph_agent.make_graph(
@@ -661,13 +631,11 @@ def test_make_graph_defaults_to_task_workdir(
 ) -> None:
     captured_create: list[dict[str, object]] = []
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        lambda *_args, **_kwargs: object())
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", lambda *_args, **_kwargs: object())
     monkeypatch.setattr(
         langgraph_agent,
         "create_cli_agent",
-        lambda **kwargs: (captured_create.append(kwargs)
-                          or object(), object()),
+        lambda **kwargs: (captured_create.append(kwargs) or object(), object()),
     )
     monkeypatch.delenv("HARBOR_SESSION_ID", raising=False)
     monkeypatch.chdir(tmp_path)
@@ -701,14 +669,11 @@ def test_make_graph_openai_defaults_to_responses_api(
         captured_init.append({"model": model, "kwargs": kwargs})
         return "chat-model"
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        lambda **_kwargs: (object(), object()))
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", lambda **_kwargs: (object(), object()))
 
     langgraph_agent.make_graph(
-        {"configurable": {
-            "model": "openai:gpt-5.6-luna", "cwd": str(tmp_path)}}
+        {"configurable": {"model": "openai:gpt-5.6-luna", "cwd": str(tmp_path)}}
     )
 
     assert captured_init == [
@@ -724,16 +689,14 @@ def test_build_model_respects_explicit_use_responses_api(
     monkeypatch.setattr(
         langgraph_agent,
         "init_chat_model",
-        lambda model, **kwargs: captured_init.append(
-            {"model": model, "kwargs": kwargs}),
+        lambda model, **kwargs: captured_init.append({"model": model, "kwargs": kwargs}),
     )
 
     langgraph_agent._build_model(
         {"model": "openai:gpt-5", "model_kwargs": {"use_responses_api": False}}
     )
 
-    assert captured_init == [
-        {"model": "openai:gpt-5", "kwargs": {"use_responses_api": False}}]
+    assert captured_init == [{"model": "openai:gpt-5", "kwargs": {"use_responses_api": False}}]
 
 
 def test_make_bare_graph_builds_sdk_deepagent_with_local_shell(
@@ -757,12 +720,9 @@ def test_make_bare_graph_builds_sdk_deepagent_with_local_shell(
         captured_create.append(kwargs)
         return graph
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
-    monkeypatch.setattr(langgraph_agent, "LocalShellBackend",
-                        fake_local_shell_backend)
-    monkeypatch.setattr(langgraph_agent, "create_deep_agent",
-                        fake_create_deep_agent)
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "LocalShellBackend", fake_local_shell_backend)
+    monkeypatch.setattr(langgraph_agent, "create_deep_agent", fake_create_deep_agent)
 
     result = langgraph_agent.make_bare_graph(
         {
@@ -781,8 +741,7 @@ def test_make_bare_graph_builds_sdk_deepagent_with_local_shell(
             "kwargs": {"temperature": 0.0},
         }
     ]
-    assert captured_backend == [
-        {"root_dir": tmp_path, "inherit_env": False, "virtual_mode": False}]
+    assert captured_backend == [{"root_dir": tmp_path, "inherit_env": False, "virtual_mode": False}]
     assert captured_create
     assert captured_create[0]["model"] == "chat-model"
     assert captured_create[0]["backend"] is backend
@@ -793,10 +752,8 @@ def test_make_bare_graph_builds_sdk_deepagent_with_local_shell(
 
 def test_make_bare_graph_loads_task_skills(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     captured_create: list[dict[str, object]] = []
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        lambda *_a, **_k: object())
-    monkeypatch.setattr(langgraph_agent, "create_deep_agent",
-                        lambda **k: captured_create.append(k))
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", lambda *_a, **_k: object())
+    monkeypatch.setattr(langgraph_agent, "create_deep_agent", lambda **k: captured_create.append(k))
 
     langgraph_agent.make_bare_graph(
         {
@@ -815,15 +772,12 @@ def test_make_bare_graph_loads_task_skills(monkeypatch: pytest.MonkeyPatch, tmp_
 def test_make_bare_graph_rejects_invalid_skills_dir(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, skills_dir: object
 ) -> None:
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        lambda *_a, **_k: object())
-    monkeypatch.setattr(langgraph_agent, "create_deep_agent",
-                        lambda **_k: object())
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", lambda *_a, **_k: object())
+    monkeypatch.setattr(langgraph_agent, "create_deep_agent", lambda **_k: object())
 
     with pytest.raises(ValueError, match="skills_dir"):
         langgraph_agent.make_bare_graph(
-            {"configurable": {"model": "p:m", "cwd": str(
-                tmp_path), "skills_dir": skills_dir}}
+            {"configurable": {"model": "p:m", "cwd": str(tmp_path), "skills_dir": skills_dir}}
         )
 
 
@@ -855,11 +809,9 @@ def test_make_tau3_graph_does_not_inject_system_prompt(monkeypatch):
         captured_create.append(kwargs)
         return "graph"
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        fake_init_chat_model)
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", fake_init_chat_model)
     monkeypatch.setattr(langgraph_agent, "MCPAdapter", FakeMCPAdapter)
-    monkeypatch.setattr(langgraph_agent, "create_deep_agent",
-                        fake_create_deep_agent)
+    monkeypatch.setattr(langgraph_agent, "create_deep_agent", fake_create_deep_agent)
 
     result = asyncio.run(
         langgraph_agent.make_tau3_graph(
@@ -908,14 +860,12 @@ async def test_tau3_tools_remain_callable_after_discovery(monkeypatch):
 
     monkeypatch.setattr(langgraph_agent, "MCPAdapter", adapter)
     monkeypatch.setattr(langgraph_agent, "_build_model", lambda _: "model")
-    monkeypatch.setattr(langgraph_agent, "create_deep_agent",
-                        lambda **kwargs: kwargs["tools"])
+    monkeypatch.setattr(langgraph_agent, "create_deep_agent", lambda **kwargs: kwargs["tools"])
     tools = await langgraph_agent.make_tau3_graph(
         {
             "configurable": {
                 "mcp_servers": [
-                    {"name": "tau3-runtime", "transport": "http",
-                        "url": "http://runtime/mcp"}
+                    {"name": "tau3-runtime", "transport": "http", "url": "http://runtime/mcp"}
                 ]
             }
         }
@@ -989,10 +939,8 @@ def test_make_graph_offers_dcode_the_web_search_tool(
         captured.append(kwargs.get("tools"))
         return object(), object()
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        lambda *_a, **_k: object())
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        fake_create_cli_agent)
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", lambda *_a, **_k: object())
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", fake_create_cli_agent)
     monkeypatch.setenv("HARBOR_MODEL", "anthropic:test-model")
     monkeypatch.setenv("TAVILY_API_KEY", "present")
 
@@ -1013,10 +961,8 @@ def test_make_graph_passes_no_tools_when_the_search_key_is_absent(
         captured.append(kwargs.get("tools"))
         return object(), object()
 
-    monkeypatch.setattr(langgraph_agent, "init_chat_model",
-                        lambda *_a, **_k: object())
-    monkeypatch.setattr(langgraph_agent, "create_cli_agent",
-                        fake_create_cli_agent)
+    monkeypatch.setattr(langgraph_agent, "init_chat_model", lambda *_a, **_k: object())
+    monkeypatch.setattr(langgraph_agent, "create_cli_agent", fake_create_cli_agent)
     monkeypatch.setenv("HARBOR_MODEL", "anthropic:test-model")
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
 
